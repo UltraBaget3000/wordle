@@ -1,6 +1,9 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
+#include "dictionary.h"
 #include "game.h"
 #include "ui.h"
 
@@ -25,7 +28,16 @@ static int normalize_guess(char *guess)
 
 int main(void)
 {
-    const char answer[] = "APPLE";
+    Dictionary dictionary;
+
+    if (!dictionary_load(&dictionary, "words.txt")) {
+        fputs("Could not load words.txt. Use 1 to 512 unique five-letter words "
+              "and run the game from its project folder.\n", stderr);
+        return 1;
+    }
+
+    srand((unsigned)time(NULL));
+    const char *answer = dictionary.words[(size_t)rand() % dictionary.count];
     char guess[64];
     char marks[WORD_LENGTH + 1];
 
@@ -47,14 +59,21 @@ int main(void)
             *newline = '\0';
         } else if (!feof(stdin)) {
             int ch;
+
             while ((ch = getchar()) != '\n' && ch != EOF) {
             }
+
             puts("Enter exactly five English letters.");
             continue;
         }
 
         if (!normalize_guess(guess)) {
             puts("Enter exactly five English letters.");
+            continue;
+        }
+
+        if (!dictionary_contains(&dictionary, guess)) {
+            puts("That word is not in words.txt. Try again.");
             continue;
         }
 
